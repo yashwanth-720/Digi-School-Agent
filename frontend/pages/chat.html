@@ -1,72 +1,80 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Chat — Web App</title>
-    <link rel="stylesheet" href="../styles/main.css" />
-    <link rel="stylesheet" href="../styles/chat.css" />
-    <!-- Font Awesome (CDN) -->
-    <link
-      rel="stylesheet"
-      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"
-    />
-  </head>
-  <body>
-    <header>
-      <h1>Welcome to My Web App</h1>
-      <nav>
-        <ul>
-          <li>
-            <a href="../index.html"><i class="fa fa-home"></i> Home</a>
-          </li>
-        </ul>
-      </nav>
-    </header>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1220">
+  <title>DigiSchool | AI Assistant</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="../styles/app.css">
+  <link rel="stylesheet" href="../styles/chat.css">
+</head>
+<body class="chat-body">
+  <div class="chat-shell">
+    <aside class="chat-sidebar">
+      <a class="brand" href="../index.html">
+        <span class="brand-mark"><i class="fa-solid fa-graduation-cap"></i></span>
+        <span><strong>DigiSchool</strong><small>AI Workspace</small></span>
+      </a>
+      <div class="chat-sidebar-heading">
+        <span>Conversations</span>
+        <button class="icon-btn dark" id="new-session" title="New conversation"><i class="fa-solid fa-plus"></i></button>
+      </div>
+      <ul id="sessions-list" class="sessions-list"></ul>
+      <div class="chat-sidebar-footer">
+        <a href="../index.html"><i class="fa-solid fa-grid-2"></i> Back to dashboard</a>
+        <div><span class="status-dot"></span> Database connected</div>
+      </div>
+    </aside>
 
-    <main class="chat-page">
-      <aside class="sessions-container">
-        <h3 class="session-title">Sessions</h3>
-        <button class="create-session-button" id="new-session">
-          <i class="fa fa-plus"></i> New Session
-        </button>
-        <ul id="sessions-list" class="sessions-list"></ul>
-      </aside>
-      <section class="chat-container" aria-label="Chat">
-        <div id="messages" class="messages" role="log" aria-live="polite"></div>
+    <main class="chat-main">
+      <header class="chat-topbar">
+        <div class="assistant-ident">
+          <div class="assistant-avatar"><i class="fa-solid fa-sparkles"></i></div>
+          <div><strong>DigiSchool Assistant</strong><span><i></i> Online · Uses live school data</span></div>
+        </div>
+        <div class="chat-actions">
+          <button class="icon-btn" id="clearChatBtn" title="Clear conversation"><i class="fa-solid fa-broom"></i></button>
+          <a class="icon-btn" href="../index.html" title="Dashboard"><i class="fa-solid fa-table-columns"></i></a>
+        </div>
+      </header>
 
-        <!-- <div id="file-drop" class="file-drop">
-          Drop files here or click to attach
-        </div> -->
+      <section class="conversation" aria-label="Chat conversation">
+        <div id="messages" class="messages" role="log" aria-live="polite">
+          <div class="welcome-state">
+            <div class="welcome-icon"><i class="fa-solid fa-wand-magic-sparkles"></i></div>
+            <p class="eyebrow"><span></span>School intelligence</p>
+            <h1>What can I help you understand?</h1>
+            <p>Ask about homework, announcements, subjects, classes, staff activity, or the current state of your school data.</p>
+          </div>
+        </div>
+
+        <div class="prompt-chips-bar" id="promptChipsBar">
+          <button class="prompt-chip" data-prompt="Show today's homework"><i class="fa-solid fa-book-open"></i> Today's homework</button>
+          <button class="prompt-chip" data-prompt="Show all announcements"><i class="fa-solid fa-bullhorn"></i> Announcements</button>
+          <button class="prompt-chip" data-prompt="Show school analytics"><i class="fa-solid fa-chart-simple"></i> School analytics</button>
+          <button class="prompt-chip" data-prompt="Find science notes"><i class="fa-solid fa-flask"></i> Find science notes</button>
+        </div>
 
         <form id="chat-form" class="chat-form" autocomplete="off">
           <div id="file-preview" class="file-preview"></div>
           <div class="input-group">
-            <label for="file-input" class="attach-btn">
-              <i class="fa fa-paperclip"></i>
-            </label>
-            <input
-              id="file-input"
-              type="file"
-              name="file"
-              aria-label="Attach file"
-              hidden
-            />
-            <textarea
-              id="message-input"
-              placeholder="Type your message..."
-              rows="1"
-            ></textarea>
-            <button id="send-btn" type="submit">
-              <i class="fa fa-paper-plane"></i>
-            </button>
+            <label for="file-input" class="attach-btn" title="Attach file"><i class="fa-solid fa-paperclip"></i></label>
+            <input id="file-input" type="file" hidden>
+            <button id="mic-btn" type="button" class="attach-btn" title="Voice input"><i class="fa-solid fa-microphone"></i></button>
+            <textarea id="message-input" rows="1" placeholder="Ask about your school data..." aria-label="Message"></textarea>
+            <button id="send-btn" type="submit" title="Send message"><i class="fa-solid fa-arrow-up"></i></button>
           </div>
+          <p class="chat-disclaimer">The assistant uses your school database and may make mistakes. Verify important decisions.</p>
         </form>
       </section>
     </main>
+  </div>
 
-    <script type="module" src="../scripts/chat.js"></script>
-    <script type="module" src="../services/apiService.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-  </body>
+  <script type="module" src="../scripts/chat.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+</body>
 </html>

@@ -8,3 +8,15 @@ python-dotenv
 python-multipart
 google-api-python-client 
 aiosqlite
+
+# Performance and Security
+slowapi
+python-jose[cryptography]
+passlib[bcrypt]
+
+# Monitoring and Logging
+python-json-logger
+
+# Additional utilities
+email-validator
+phonenumbers

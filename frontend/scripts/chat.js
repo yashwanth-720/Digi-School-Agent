@@ -1,59 +1,160 @@
-import ApiService from "../services/apiService.js";
-const AgentName = "agent";
+import ApiService from "../services/enhancedApiService.js";
+
+const AgentName = "Digi_School_Agent";
 let activeSessionId = "";
+let isListening = false;
+let recognition = null;
 
 document.addEventListener("DOMContentLoaded", () => {
   initChat();
+  initVoiceRecognition();
 });
-
-function initChat() {
-  const newSessionButton = document.getElementById("new-session");
-  newSessionButton.addEventListener("click", createSession);
-  listSessions();
-}
 
 // DOM elements
 const messagesEl = document.getElementById("messages");
 const form = document.getElementById("chat-form");
 const input = document.getElementById("message-input");
 const sendBtn = document.getElementById("send-btn");
+const micBtn = document.getElementById("mic-btn");
 const fileInput = document.getElementById("file-input");
-const uploadList = document.getElementById("upload-list");
 const sessionsListWrapper = document.getElementById("sessions-list");
+const newSessionButton = document.getElementById("new-session");
 
+function initChat() {
+  if (newSessionButton) {
+    newSessionButton.addEventListener("click", createSession);
+  }
+  const promptChipsBar = document.getElementById("promptChipsBar");
+  if (promptChipsBar) {
+    promptChipsBar.addEventListener("click", (e) => {
+      const chip = e.target.closest(".prompt-chip");
+      if (!chip) return;
+      const prompt = chip.dataset.prompt;
+      if (prompt) {
+        input.value = prompt;
+        sendMessage(prompt);
+      }
+    });
+  }
+  const clearChatButton = document.getElementById("clearChatBtn");
+  if (clearChatButton) {
+    clearChatButton.addEventListener("click", () => {
+      messagesEl.innerHTML = "";
+      if (activeSessionId) updateActiveSession(activeSessionId);
+    });
+  }
+  listSessions();
+}
+
+
+// ===============================
+// VOICE RECOGNITION (SPEECH TO TEXT)
+// ===============================
+function initVoiceRecognition() {
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition) {
+    if (micBtn) micBtn.style.display = "none";
+    return;
+  }
+
+  recognition = new SpeechRecognition();
+  recognition.continuous = false;
+  recognition.interimResults = true;
+  recognition.lang = "en-US";
+
+  recognition.onstart = () => {
+    isListening = true;
+    if (micBtn) micBtn.classList.add("listening");
+  };
+
+  recognition.onresult = (event) => {
+    let transcript = "";
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      transcript += event.results[i][0].transcript;
+    }
+    input.value = transcript;
+  };
+
+  recognition.onerror = (event) => {
+    console.error("Speech recognition error:", event.error);
+    stopListening();
+  };
+
+  recognition.onend = () => {
+    stopListening();
+  };
+
+  if (micBtn) {
+    micBtn.addEventListener("click", () => {
+      if (isListening) {
+        recognition.stop();
+      } else {
+        recognition.start();
+      }
+    });
+  }
+}
+
+function stopListening() {
+  isListening = false;
+  if (micBtn) micBtn.classList.remove("listening");
+}
+
+// ===============================
+// TEXT TO SPEECH READOUT
+// ===============================
+function speakText(text) {
+  if (!window.speechSynthesis) return;
+  window.speechSynthesis.cancel(); // Stop active speech
+  const cleanText = text.replace(/[*#_`]/g, ""); // Strip markdown chars
+  const utterance = new SpeechSynthesisUtterance(cleanText);
+  utterance.rate = 1.0;
+  utterance.pitch = 1.0;
+  window.speechSynthesis.speak(utterance);
+}
+
+// ===============================
+// SESSIONS MANAGEMENT
+// ===============================
 function listSessions() {
   ApiService.get(`/apps/${AgentName}/users/user/sessions`)
     .then((sessions) => {
-      if (sessions.length) {
+      sessionsListWrapper.innerHTML = "";
+      if (sessions && sessions.length) {
         activeSessionId = sessions[0].id;
         for (let i = 0; i < sessions.length; i++) {
           createSessionElement(sessions[i].id);
         }
+      } else {
+        console.log("No sessions found, creating new session...");
+        createSession();
       }
     })
-    .catch((error) => console.error(error));
+    .catch((error) => {
+      console.error("Error listing sessions:", error);
+      createSession();
+    });
 }
 
 function createSessionElement(id) {
   const li = document.createElement("li");
   li.setAttribute("id", `id-${id}`);
   li.setAttribute("class", "session-item");
+
+  const spanEl = document.createElement("span");
+  spanEl.innerHTML = `<i class="fa-solid fa-message"></i> ${escapeHtml(id.slice(0, 14))}...`;
+
   const deleteIcon = document.createElement("i");
   deleteIcon.setAttribute("class", "fa fa-trash delete-session");
   deleteIcon.onclick = (event) => deleteSession(event, id);
-  const spanEl = document.createElement("span");
-  spanEl.innerHTML = id;
+
   if (activeSessionId === id) {
-    const existingSessions =
-      sessionsListWrapper.querySelectorAll(".session-item");
-    if (existingSessions.length) {
-      for (let j = 0; j < existingSessions.length; j++) {
-        existingSessions[j].classList.remove("active");
-      }
-    }
+    const existingSessions = sessionsListWrapper.querySelectorAll(".session-item");
+    existingSessions.forEach(s => s.classList.remove("active"));
     li.classList.add("active");
     updateActiveSession(id);
   }
+
   li.onclick = () => updateActiveSession(id);
   li.appendChild(spanEl);
   li.appendChild(deleteIcon);
@@ -66,7 +167,7 @@ function createSession() {
       activeSessionId = session.id;
       createSessionElement(session.id);
     })
-    .catch((error) => console.error(error));
+    .catch((error) => console.error("Error creating session:", error));
 }
 
 function deleteSession(event, id) {
@@ -74,34 +175,36 @@ function deleteSession(event, id) {
   ApiService.delete(`/apps/${AgentName}/users/user/sessions/${id}`)
     .then(() => {
       const session = document.getElementById(`id-${id}`);
-      const wasActive = session.classList.contains("active");
-      if (wasActive) {
-        const firstSession = document.querySelector(".session-item");
-        firstSession.classList.add("active");
-        activeSession = firstSession.getAttribute("id");
+      if (session) {
+        const wasActive = session.classList.contains("active");
+        session.remove();
+        if (wasActive) {
+          const firstSession = document.querySelector(".session-item");
+          if (firstSession) {
+            const newId = firstSession.id.replace("id-", "");
+            updateActiveSession(newId);
+          } else {
+            createSession();
+          }
+        }
       }
-      session.parentNode.removeChild(session);
     })
-    .catch((error) => console.error(error));
+    .catch((error) => console.error("Error deleting session:", error));
 }
 
 function updateActiveSession(id) {
   ApiService.get(`/apps/${AgentName}/users/user/sessions/${id}`)
     .then((sessionResponse) => {
-      const existingSessions =
-        sessionsListWrapper.querySelectorAll(".session-item");
-      if (existingSessions.length) {
-        for (let j = 0; j < existingSessions.length; j++) {
-          existingSessions[j].classList.remove("active");
-        }
-      }
+      const existingSessions = sessionsListWrapper.querySelectorAll(".session-item");
+      existingSessions.forEach(s => s.classList.remove("active"));
+
       const listEl = document.getElementById(`id-${id}`);
+      if (listEl) listEl.classList.add("active");
       activeSessionId = id;
-      listEl.classList.add("active");
       messagesEl.innerHTML = "";
-      renderEvents(sessionResponse.events);
+      renderEvents(sessionResponse.events || []);
     })
-    .catch((error) => console.error(error));
+    .catch((error) => console.error("Error retrieving session events:", error));
 }
 
 function renderEvents(events) {
@@ -112,33 +215,100 @@ function renderEvents(events) {
   }
 }
 
-// Helpers
+// ===============================
+// MESSAGE RENDERING & STREAMING AGGREGATION
+// ===============================
+let activeStreamBubble = null;
+let activeStreamText = "";
+
+function parseMarkdown(text) {
+  if (!text) return "";
+  try {
+    if (typeof marked !== "undefined") {
+      if (typeof marked.parse === "function") return marked.parse(text);
+      if (typeof marked === "function") return marked(text);
+    }
+  } catch (e) {
+    console.warn("Markdown parsing warning:", e);
+  }
+  return escapeHtml(text)
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.*?)\*/g, '<em>$1</em>')
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\n/g, '<br/>');
+}
+
+function startOrUpdateStreamBubble(chunkText) {
+  if (!activeStreamBubble) {
+    activeStreamBubble = document.createElement("div");
+    activeStreamBubble.className = "message model";
+    messagesEl.appendChild(activeStreamBubble);
+    activeStreamText = "";
+  }
+  activeStreamText += chunkText;
+
+  const contentDiv = document.createElement("div");
+  contentDiv.className = "message-body";
+  contentDiv.innerHTML = parseMarkdown(activeStreamText);
+
+  activeStreamBubble.innerHTML = "";
+  activeStreamBubble.appendChild(contentDiv);
+
+  if (window.speechSynthesis) {
+    const speakBtn = document.createElement("button");
+    speakBtn.className = "speak-btn";
+    speakBtn.title = "Read message aloud";
+    speakBtn.innerHTML = `<i class="fa-solid fa-volume-high"></i>`;
+    const speechCopy = activeStreamText;
+    speakBtn.onclick = () => speakText(speechCopy);
+    activeStreamBubble.appendChild(speakBtn);
+  }
+
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+}
+
+function finalizeStreamBubble() {
+  activeStreamBubble = null;
+  activeStreamText = "";
+}
+
 function appendMessage(content, who = "model") {
+  finalizeStreamBubble();
   const el = document.createElement("div");
+  let plainTextForSpeech = "";
+
   if (content.parts) {
     for (let i = 0; i < content.parts.length; i++) {
       const part = content.parts[i];
       if (part.functionResponse) {
         el.className = `message model function`;
-        el.innerHTML = `<i class="fa fa-check"></i> ${part.functionResponse.name}`;
+        el.innerHTML = `<i class="fa fa-check"></i> Executed tool: <strong>${escapeHtml(part.functionResponse.name)}</strong>`;
       } else {
         el.className = `message ${who}`;
         if (part.text) {
-          el.innerHTML = marked.parse(part.text);
+          plainTextForSpeech = part.text;
+          el.innerHTML = parseMarkdown(part.text);
+          if (who === "model" && window.speechSynthesis) {
+            const speakBtn = document.createElement("button");
+            speakBtn.className = "speak-btn";
+            speakBtn.title = "Read message aloud";
+            speakBtn.innerHTML = `<i class="fa-solid fa-volume-high"></i>`;
+            speakBtn.onclick = () => speakText(plainTextForSpeech);
+            el.appendChild(speakBtn);
+          }
         }
         if (part.functionCall) {
           el.classList.add("function");
-          el.innerHTML = `<i class="fa fa-bolt"></i> ${part.functionCall.name}`;
+          el.innerHTML = `<i class="fa fa-bolt"></i> Calling tool: <strong>${escapeHtml(part.functionCall.name)}</strong>`;
         }
         if (part.inlineData) {
           const mediaEl = createMediaElement(part.inlineData);
-          if (mediaEl) {
-            el.appendChild(mediaEl);
-          }
+          if (mediaEl) el.appendChild(mediaEl);
         }
       }
     }
   }
+
   messagesEl.appendChild(el);
   messagesEl.scrollTop = messagesEl.scrollHeight;
   return el;
@@ -147,22 +317,20 @@ function appendMessage(content, who = "model") {
 function createMediaElement({ data, mimeType, displayName }) {
   const wrapper = document.createElement("div");
   wrapper.className = "message-media";
-  const encrpytedData = data.replace(/_/g, "/").replace(/-/g, "+");
+  const encryptedData = data.replace(/_/g, "/").replace(/-/g, "+");
   if (mimeType.startsWith("image/")) {
     const img = document.createElement("img");
-    img.src = `data:${mimeType};base64,${encrpytedData}`;
-    img.alt = displayName;
+    img.src = `data:${mimeType};base64,${encryptedData}`;
+    img.alt = displayName || "Attachment";
     img.loading = "lazy";
     wrapper.appendChild(img);
   } else {
-    // For non-image files, show a download link
     const link = document.createElement("a");
-    link.href = `data:${mimeType};base64,${encrpytedData}`;
-    link.download = displayName;
-    link.innerHTML = `<i class="fa fa-download"></i> ${displayName}`;
+    link.href = `data:${mimeType};base64,${encryptedData}`;
+    link.download = displayName || "attachment";
+    link.innerHTML = `<i class="fa fa-download"></i> Download ${escapeHtml(displayName || "File")}`;
     wrapper.appendChild(link);
   }
-
   return wrapper;
 }
 
@@ -171,18 +339,17 @@ function setSending(isSending) {
   input.disabled = isSending;
 }
 
-// File handling
+// ===============================
+// FILE PREVIEW ATTACHMENT
+// ===============================
 let currentFile = null;
-const filePreview = document.createElement("div");
-filePreview.className = "file-preview";
-form.insertBefore(filePreview, form.firstChild);
+const filePreview = document.getElementById("file-preview");
 
 async function fileToBase64(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.readAsDataURL(file);
     reader.onload = () => {
-      // Extract the base64 data from the DataURL
       const base64Data = reader.result.split(",")[1];
       resolve({
         data: base64Data,
@@ -211,7 +378,7 @@ function showFilePreview(file) {
   } else {
     const fileInfo = document.createElement("div");
     fileInfo.className = "file-info";
-    fileInfo.innerHTML = `<i class="fa fa-file"></i> ${file.name}`;
+    fileInfo.innerHTML = `<i class="fa fa-file"></i> ${escapeHtml(file.name)}`;
     wrapper.appendChild(fileInfo);
   }
 
@@ -230,16 +397,15 @@ function clearFilePreview() {
   fileInput.value = "";
 }
 
+// ===============================
+// SEND MESSAGE IMPLEMENTATION
+// ===============================
 async function sendMessage(text, attachedFile = null) {
   if (!text && !attachedFile) return;
 
-  // Show user's message
   setSending(true);
   const parts = [];
-
-  if (text) {
-    parts.push({ text });
-  }
+  if (text) parts.push({ text });
 
   if (attachedFile) {
     const base64Data = await fileToBase64(attachedFile);
@@ -249,30 +415,25 @@ async function sendMessage(text, attachedFile = null) {
   appendMessage({ parts }, "user");
   clearFilePreview();
 
-  const payload = {
-    appName: AgentName,
-    newMessage: { role: "user", parts },
-    sessionId: activeSessionId,
-    stateDelta: null,
-    streaming: false,
-    userId: "user",
-  };
-
   try {
-    await ApiService.postWithStream("/run_sse", payload, async (chunk) => {
-      if (chunk && typeof chunk === "object") {
-        appendMessage(chunk.content, "model");
-        messagesEl.scrollTop = messagesEl.scrollHeight;
-      }
+    const response = await ApiService.post("/chat", {
+      message: text || "Please summarize the attached file.",
+      session_id: activeSessionId || null,
     });
+    appendMessage({ parts: [{ text: response.response }] }, "model");
   } catch (err) {
-    console.error("Chat error:", err);
+    console.error("Chat request error:", err);
+    appendMessage({
+      parts: [{ text: `I could not reach the school assistant. ${err.message || "Please try again."}` }],
+    }, "model");
   } finally {
     setSending(false);
   }
 }
 
-// File input handler
+// ===============================
+// EVENT HANDLERS
+// ===============================
 fileInput.addEventListener("change", (e) => {
   const file = e.target.files[0];
   if (file) {
@@ -281,10 +442,14 @@ fileInput.addEventListener("change", (e) => {
   }
 });
 
-// Form submit
 form.addEventListener("submit", async (e) => {
   e.preventDefault();
   const text = input.value.trim();
   input.value = "";
   await sendMessage(text, currentFile);
 });
+
+function escapeHtml(str = "") {
+  return String(str).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+}
+

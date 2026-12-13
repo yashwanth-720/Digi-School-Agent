@@ -1,110 +1,254 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>School Content Management</title>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1220">
+  <meta name="description" content="DigiSchool operations dashboard for managing academic content and school activity.">
+  <title>DigiSchool | Operations Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="./styles/app.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="./index.html" aria-label="DigiSchool home">
+        <span class="brand-mark"><i class="fa-solid fa-graduation-cap"></i></span>
+        <span><strong>DigiSchool</strong><small>Operations Suite</small></span>
+      </a>
 
-    <link
-      rel="stylesheet"
-      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"
-    />
-    <link rel="stylesheet" href="./styles/main.css" />
-  </head>
+      <nav class="primary-nav" aria-label="Primary navigation">
+        <p class="nav-label">Workspace</p>
+        <a class="nav-link active" href="#overview"><i class="fa-solid fa-chart-pie"></i><span>Overview</span></a>
+        <a class="nav-link" href="#content"><i class="fa-solid fa-folder-tree"></i><span>Content library</span></a>
+        <a class="nav-link" href="#analytics"><i class="fa-solid fa-chart-line"></i><span>Analytics</span></a>
+        <a class="nav-link" href="./pages/chat.html"><i class="fa-solid fa-wand-magic-sparkles"></i><span>AI assistant</span><span class="nav-pill">AI</span></a>
 
-  <body>
-    <!-- ========================= HEADER ========================= -->
-    <header>
-      <h1><i class="fa-solid fa-school"></i> School Content Management</h1>
-      <nav>
-        <ul>
-          <li><a href="#"><i class="fa-solid fa-house"></i> Home</a></li>
-          <li><a href="./pages/chat.html"><i class="fa-solid fa-comments"></i> Chat</a></li>
-        </ul>
+        <p class="nav-label">Management</p>
+        <button class="nav-link" id="sidebarAddBtn"><i class="fa-solid fa-circle-plus"></i><span>Add content</span></button>
+        <button class="nav-link" id="sidebarImportBtn"><i class="fa-solid fa-file-arrow-up"></i><span>Bulk import</span></button>
       </nav>
-    </header>
 
-    <!-- ========================= MAIN ========================= -->
-    <main>
-      <div class="content-header">
-        <h2>All School Contents</h2>
-        <button class="btn btn-primary" id="addContentBtn">
-          <i class="fa-solid fa-plus"></i> Add Content
-        </button>
-      </div>
-
-      <section id="contentList" class="content-list">
-        <p>Loading contents...</p>
-      </section>
-    </main>
-
-    <!-- ========================= FOOTER ========================= -->
-    <footer>
-      <p>&copy; 2025 School Content Management. All rights reserved.</p>
-    </footer>
-
-    <!-- ========================= ADD / EDIT MODAL ========================= -->
-    <div id="contentModal" class="modal">
-      <div class="modal-content">
-        <h3 id="modalTitle">Add New Content</h3>
-        <form id="contentForm">
-          <div class="form-group">
-            <label for="teacher_id">Teacher ID</label>
-            <input type="text" id="teacher_id" name="teacher_id" required />
-          </div>
-
-          <div class="form-group">
-            <label for="class_name">Class</label>
-            <input type="text" id="class_name" name="class_name" required />
-          </div>
-
-          <div class="form-group">
-            <label for="subject">Subject</label>
-            <input type="text" id="subject" name="subject" />
-          </div>
-
-          <div class="form-group">
-            <label for="content_type">Content Type</label>
-            <input type="text" id="content_type" name="content_type" required />
-          </div>
-
-          <div class="form-group">
-            <label for="title">Title</label>
-            <input type="text" id="title" name="title" required />
-          </div>
-
-          <div class="form-group">
-            <label for="description">Description</label>
-            <textarea id="description" name="description"></textarea>
-          </div>
-
-          <div class="form-group">
-            <label for="attachment_urls">Attachments (URLs, comma separated)</label>
-            <input type="text" id="attachment_urls" name="attachment_urls" />
-          </div>
-
-          <div class="modal-buttons">
-            <button type="submit" class="btn btn-primary">Save</button>
-            <button type="button" class="btn btn-secondary" id="closeModalBtn">Cancel</button>
-          </div>
-        </form>
-      </div>
-    </div>
-
-    <!-- ========================= DELETE CONFIRMATION MODAL ========================= -->
-    <div id="deleteModal" class="modal">
-      <div class="modal-content">
-        <h3>Confirm Delete</h3>
-        <p>Are you sure you want to delete this content? This action cannot be undone.</p>
-        <div class="modal-buttons">
-          <button id="confirmDeleteBtn" class="btn btn-danger">Yes, Delete</button>
-          <button id="cancelDeleteBtn" class="btn btn-secondary">Cancel</button>
+      <div class="sidebar-footer">
+        <div class="storage-card">
+          <div class="storage-heading"><span>Database status</span><strong id="databaseStatus">Checking</strong></div>
+          <div class="storage-track"><span id="databaseProgress"></span></div>
+          <small id="databaseMessage">Connecting to the school database...</small>
+        </div>
+        <div class="user-card">
+          <div class="avatar">AD</div>
+          <div><strong>Administrator</strong><small>School workspace</small></div>
+          <i class="fa-solid fa-chevron-right"></i>
         </div>
       </div>
+    </aside>
+
+    <div class="workspace">
+      <header class="topbar">
+        <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle navigation"><i class="fa-solid fa-bars"></i></button>
+        <div class="breadcrumb"><span>Workspace</span><i class="fa-solid fa-chevron-right"></i><strong>Overview</strong></div>
+        <div class="topbar-actions">
+          <button class="icon-btn" id="refreshBtn" title="Refresh data" aria-label="Refresh data"><i class="fa-solid fa-arrows-rotate"></i></button>
+          <button class="icon-btn notification-btn" id="notificationBtn" title="Notifications" aria-label="Notifications">
+            <i class="fa-solid fa-bell"></i><span class="notification-dot"></span>
+          </button>
+          <a class="assistant-link" href="./pages/chat.html"><i class="fa-solid fa-sparkles"></i><span>Ask Assistant</span></a>
+        </div>
+      </header>
+
+      <main>
+        <section class="page-heading" id="overview">
+          <div>
+            <p class="eyebrow"><span></span>Live school operations</p>
+            <h1>Good <span id="dayPeriod">day</span>, Administrator</h1>
+            <p>Monitor academic content, deadlines, and engagement from one reliable workspace.</p>
+          </div>
+          <div class="heading-actions">
+            <button class="btn btn-secondary" id="exportBtn"><i class="fa-solid fa-download"></i> Export</button>
+            <button class="btn btn-primary" id="addContentBtn"><i class="fa-solid fa-plus"></i> Add content</button>
+          </div>
+        </section>
+
+        <section class="kpi-grid" aria-label="Key metrics">
+          <article class="kpi-card">
+            <div class="kpi-icon blue"><i class="fa-solid fa-folder-open"></i></div>
+            <div class="kpi-content"><span>Total content</span><strong id="statTotal">—</strong><small id="statTotalMeta">Loading records...</small></div>
+          </article>
+          <article class="kpi-card">
+            <div class="kpi-icon violet"><i class="fa-solid fa-eye"></i></div>
+            <div class="kpi-content"><span>Total views</span><strong id="statViews">—</strong><small id="statViewsMeta">Across published content</small></div>
+          </article>
+          <article class="kpi-card">
+            <div class="kpi-icon green"><i class="fa-solid fa-user-tie"></i></div>
+            <div class="kpi-content"><span>Contributing staff</span><strong id="statTeachers">—</strong><small id="statTeachersMeta">Active contributors</small></div>
+          </article>
+          <article class="kpi-card">
+            <div class="kpi-icon amber"><i class="fa-solid fa-calendar-check"></i></div>
+            <div class="kpi-content"><span>Upcoming deadlines</span><strong id="statUpcoming">—</strong><small id="statUpcomingMeta">Within the next 30 days</small></div>
+          </article>
+        </section>
+
+        <section class="dashboard-grid" id="analytics">
+          <article class="panel activity-panel">
+            <div class="panel-header">
+              <div><p class="panel-kicker">Content distribution</p><h2>Library overview</h2></div>
+              <select id="chartPeriod" class="compact-select" aria-label="Analytics period">
+                <option value="all">All records</option>
+                <option value="published">Published only</option>
+              </select>
+            </div>
+            <div class="chart-layout">
+              <div class="donut-wrap">
+                <div class="donut" id="contentDonut"><div><strong id="donutTotal">0</strong><span>items</span></div></div>
+              </div>
+              <div class="legend" id="typeLegend"><div class="skeleton-line"></div><div class="skeleton-line"></div><div class="skeleton-line"></div></div>
+            </div>
+          </article>
+
+          <article class="panel insights-panel">
+            <div class="panel-header">
+              <div><p class="panel-kicker">Operational insights</p><h2>At a glance</h2></div>
+              <span class="live-badge"><span></span>Live</span>
+            </div>
+            <div class="insight-list" id="insightList">
+              <div class="insight-item"><span class="insight-icon blue"><i class="fa-solid fa-spinner fa-spin"></i></span><div><strong>Analyzing records</strong><p>Building a current view of your school data.</p></div></div>
+            </div>
+          </article>
+
+          <article class="panel deadlines-panel">
+            <div class="panel-header">
+              <div><p class="panel-kicker">Schedule</p><h2>Upcoming deadlines</h2></div>
+              <button class="text-btn" id="viewAllDeadlines">View all <i class="fa-solid fa-arrow-right"></i></button>
+            </div>
+            <div class="deadline-list" id="deadlineList"><div class="empty-state compact"><i class="fa-solid fa-spinner fa-spin"></i> Loading schedule...</div></div>
+          </article>
+        </section>
+
+        <section class="panel content-panel" id="content">
+          <div class="content-toolbar">
+            <div>
+              <p class="panel-kicker">Content registry</p>
+              <h2>School content</h2>
+              <p id="resultSummary">Loading records...</p>
+            </div>
+            <div class="toolbar-actions">
+              <label class="search-field" for="searchInput">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input id="searchInput" type="search" placeholder="Search title, subject, teacher..." autocomplete="off">
+                <kbd>/</kbd>
+              </label>
+              <button class="btn btn-secondary" id="filterToggle"><i class="fa-solid fa-sliders"></i> Filters <span id="filterCount" hidden>0</span></button>
+              <div class="view-switch" aria-label="View mode">
+                <button class="active" id="gridViewBtn" title="Card view"><i class="fa-solid fa-grip"></i></button>
+                <button id="tableViewBtn" title="Table view"><i class="fa-solid fa-list"></i></button>
+              </div>
+            </div>
+          </div>
+
+          <div class="filter-row" id="filterRow">
+            <label><span>Class</span><select id="classFilter"><option value="">All classes</option></select></label>
+            <label><span>Type</span><select id="typeFilter"><option value="">All types</option></select></label>
+            <label><span>Priority</span><select id="priorityFilter"><option value="">All priorities</option><option value="urgent">Urgent</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select></label>
+            <label><span>Status</span><select id="statusFilter"><option value="">All statuses</option><option value="published">Published</option><option value="draft">Draft</option><option value="archived">Archived</option></select></label>
+            <label><span>Sort by</span><select id="sortSelect"><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="title">Title A-Z</option><option value="views">Most viewed</option><option value="due_date">Due date</option></select></label>
+            <label><span>Per page</span><select id="pageSizeSelect"><option value="9">9 records</option><option value="18">18 records</option><option value="36">36 records</option></select></label>
+            <button class="text-btn clear-filter" id="clearFilters">Clear filters</button>
+          </div>
+
+          <div class="bulk-action-bar" id="bulkActionBar" hidden>
+            <div><span id="selectedCount">0</span> selected</div>
+            <div>
+              <button class="text-btn" id="clearSelectionBtn">Clear selection</button>
+              <button class="btn btn-danger compact" id="bulkDeleteBtn"><i class="fa-solid fa-trash-can"></i> Delete selected</button>
+            </div>
+          </div>
+
+          <div class="content-grid" id="contentGrid">
+            <div class="loading-state"><span class="loader"></span><p>Loading your school records...</p></div>
+          </div>
+
+          <div class="table-wrap" id="tableWrap" hidden>
+            <table>
+              <thead><tr><th><input type="checkbox" id="selectAllCheckbox" aria-label="Select all visible records"></th><th>Content</th><th>Class</th><th>Type</th><th>Priority</th><th>Status</th><th>Updated</th><th><span class="sr-only">Actions</span></th></tr></thead>
+              <tbody id="contentTable"></tbody>
+            </table>
+          </div>
+
+          <div class="pagination" id="pagination">
+            <p id="paginationInfo">0 records</p>
+            <div id="paginationButtons"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div class="modal" id="contentModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" hidden>
+    <div class="modal-card modal-wide">
+      <div class="modal-header"><div><p class="panel-kicker">Content record</p><h2 id="modalTitle">Add content</h2></div><button class="icon-btn modal-close" data-close="contentModal"><i class="fa-solid fa-xmark"></i></button></div>
+      <form id="contentForm">
+        <div class="form-grid">
+          <label><span>Teacher ID <b>*</b></span><input name="teacher_id" required placeholder="e.g. T001"></label>
+          <label><span>Class <b>*</b></span><input name="class_name" required placeholder="e.g. Grade 10-A"></label>
+          <label><span>Subject</span><input name="subject" placeholder="e.g. Mathematics"></label>
+          <label><span>Content type <b>*</b></span><select name="content_type" required><option value="homework">Homework</option><option value="notes">Notes</option><option value="announcement">Announcement</option><option value="assignment">Assignment</option><option value="exam">Exam</option><option value="event">Event</option></select></label>
+          <label><span>Priority</span><select name="priority"><option value="low">Low</option><option value="medium" selected>Medium</option><option value="high">High</option><option value="urgent">Urgent</option></select></label>
+          <label><span>Status</span><select name="status"><option value="published" selected>Published</option><option value="draft">Draft</option><option value="archived">Archived</option></select></label>
+          <label><span>Due date</span><input type="date" name="due_date"></label>
+          <label class="full"><span>Title <b>*</b></span><input name="title" required maxlength="160" placeholder="A clear, descriptive title"></label>
+          <label class="full"><span>Description</span><textarea name="description" rows="4" placeholder="Add context, instructions, or a brief summary"></textarea></label>
+          <label><span>Tags</span><input name="tags" placeholder="exam, chapter 4"></label>
+          <label><span>Attachment URLs</span><input name="attachment_urls" placeholder="https://..."></label>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-secondary" data-close="contentModal">Cancel</button><button type="submit" class="btn btn-primary" id="saveContentBtn">Save content</button></div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal" id="bulkModal" role="dialog" aria-modal="true" aria-labelledby="bulkTitle" hidden>
+    <div class="modal-card">
+      <div class="modal-header"><div><p class="panel-kicker">Data import</p><h2 id="bulkTitle">Bulk import content</h2></div><button class="icon-btn modal-close" data-close="bulkModal"><i class="fa-solid fa-xmark"></i></button></div>
+      <p class="modal-copy">Paste a JSON array with the same fields used by the content form. Invalid records will be rejected by the server.</p>
+      <textarea class="code-area" id="bulkJson" rows="12" placeholder='[{&#10;  "teacher_id": "T001",&#10;  "class_name": "Grade 10-A",&#10;  "subject": "Mathematics",&#10;  "content_type": "homework",&#10;  "title": "Algebra practice"&#10;}]'></textarea>
+      <div class="modal-footer"><button class="btn btn-secondary" data-close="bulkModal">Cancel</button><button class="btn btn-primary" id="submitBulkBtn"><i class="fa-solid fa-upload"></i> Import records</button></div>
+    </div>
+  </div>
+
+  <div class="modal" id="notifyModal" role="dialog" aria-modal="true" aria-labelledby="notifyTitle" hidden>
+    <div class="modal-card">
+      <div class="modal-header"><div><p class="panel-kicker">Communication</p><h2 id="notifyTitle">Send a notification</h2></div><button class="icon-btn modal-close" data-close="notifyModal"><i class="fa-solid fa-xmark"></i></button></div>
+      <div class="form-grid single">
+        <label><span>Audience</span><select id="notifyAudience"><option value="parents">Parents</option><option value="students">Students</option><option value="teachers">Teachers</option></select></label>
+        <label><span>Message</span><textarea id="notifyMessage" rows="5" placeholder="Write a clear notification..."></textarea></label>
+      </div>
+      <div class="modal-footer"><button class="btn btn-secondary" data-close="notifyModal">Cancel</button><button class="btn btn-primary" id="sendNotifyBtn"><i class="fa-solid fa-paper-plane"></i> Send notification</button></div>
+    </div>
+  </div>
+
+  <div class="modal" id="deleteModal" role="dialog" aria-modal="true" aria-labelledby="deleteTitle" hidden>
+    <div class="modal-card modal-small">
+      <div class="danger-icon"><i class="fa-solid fa-trash-can"></i></div>
+      <h2 id="deleteTitle">Delete this record?</h2>
+      <p>This action cannot be undone. The content will be permanently removed from the database.</p>
+      <div class="modal-footer centered"><button class="btn btn-secondary" data-close="deleteModal">Cancel</button><button class="btn btn-danger" id="confirmDeleteBtn">Delete record</button></div>
     </div>
 
-    <!-- ========================= SCRIPTS ========================= -->
-    <script type="module" src="./scripts/main.js"></script>
-    <script type="module" src="./services/apiService.js"></script>
-  </body>
+    <aside class="detail-drawer" id="detailDrawer" aria-hidden="true">
+      <div class="drawer-header">
+        <div><p class="panel-kicker">Record details</p><h2 id="drawerTitle">Content details</h2></div>
+        <button class="icon-btn" id="closeDrawerBtn" aria-label="Close details"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div id="drawerContent" class="drawer-content"></div>
+    </aside>
+    <div class="drawer-overlay" id="drawerOverlay"></div>
+  </div>
+
+  <div class="toast-region" id="toastRegion" aria-live="polite"></div>
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+  <script type="module" src="./scripts/main.js"></script>
+</body>
 </html>
